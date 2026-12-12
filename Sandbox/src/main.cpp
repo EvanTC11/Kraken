@@ -1,17 +1,25 @@
 #include <Game.h>
 #include <Shader.h>
 #include <Entity.h>
+#include <filesystem>
 #include <Window.h>
-#include <OrthographicCamera.h>
+#include <PerspectiveCamera.h>
 #include <glm/gtc/type_ptr.hpp>
+#include <print>
 
-#define WIDTH 800
-#define HEIGHT 600
+constexpr int WIDTH = 800;
+constexpr int HEIGHT = 600;
+
+constexpr float MOVE_SPEED = 200.0f;
+constexpr float CUBE_ROTATION_SPEED = 1.0f;
 
 class Test final : public Kraken::Game
 {
 public:
-    Test() : Game(), m_Window({"Best Game Ever", WIDTH, HEIGHT}), m_Camera(0.0f, (float)WIDTH, 0.0f, float(HEIGHT))
+    Test() : m_Window({.Title = "Best Game Ever", .Width = WIDTH, .Height = HEIGHT, .EventCallback = [this](Event& e) { OnEvent(e); } }),
+             m_Camera(1.04719755f, static_cast<float>(WIDTH) / HEIGHT, 0.1f, 2000.0f,
+                      {static_cast<float>(WIDTH) / 2.0f, static_cast<float>(HEIGHT) / 2.0f, 500.0f}),
+             m_Dt(0.0f)
     {
     }
 
@@ -19,10 +27,10 @@ public:
     {
         const std::vector vertices =
         {
-            Kraken::Vertex({(float)WIDTH / 2.0f - 50.0f, (float)HEIGHT / 2.0f - 50.0f, 0.0f}, {0.0f, 0.0f, 0.0f}, {0.0f, 0.0f}),
-            Kraken::Vertex({(float)WIDTH / 2.0f + 50.0f, (float)HEIGHT / 2.0f - 50.0f, 0.0f}, {0.0f, 0.0f, 0.0f}, {1.0f, 0.0f}),
-            Kraken::Vertex({(float)WIDTH / 2.0f + 50.0f, (float)HEIGHT / 2.0f + 50.0f, 0.0f}, {0.0f, 0.0f, 0.0f}, {1.0f, 1.0f}),
-            Kraken::Vertex({(float)WIDTH / 2.0f - 50.0f, (float)HEIGHT / 2.0f + 50.0f, 0.0f}, {0.0f, 0.0f, 0.0f}, {0.0f, 1.0f})
+            Kraken::Vertex({static_cast<float>(WIDTH) / 2.0f - 50.0f, static_cast<float>(HEIGHT) / 2.0f - 50.0f, 0.0f}, {0.0f, 0.0f, 0.0f}, {0.0f, 0.0f}),
+            Kraken::Vertex({static_cast<float>(WIDTH) / 2.0f + 50.0f, static_cast<float>(HEIGHT) / 2.0f - 50.0f, 0.0f}, {0.0f, 0.0f, 0.0f}, {1.0f, 0.0f}),
+            Kraken::Vertex({static_cast<float>(WIDTH) / 2.0f + 50.0f, static_cast<float>(HEIGHT) / 2.0f + 50.0f, 0.0f}, {0.0f, 0.0f, 0.0f}, {1.0f, 1.0f}),
+            Kraken::Vertex({static_cast<float>(WIDTH) / 2.0f - 50.0f, static_cast<float>(HEIGHT) / 2.0f + 50.0f, 0.0f}, {0.0f, 0.0f, 0.0f}, {0.0f, 1.0f})
         };
 
         const std::vector<uint32_t> indices =
@@ -31,42 +39,103 @@ public:
             2, 3, 0
         };
 
-        const Kraken::Shader shader("../res/test.Shader");
-        Kraken::Entity e(vertices, indices, shader);
-        m_Window.RegisterEntity(e);
+        Kraken::Entity squareFromPredefined(vertices, indices, SANDBOX_SHADER_PATH);
+        Kraken::Entity squareFromObj(std::filesystem::path(SANDBOX_SQUARE_PATH), SANDBOX_SHADER_PATH);
+        Kraken::Entity cube(std::filesystem::path(SANDBOX_CUBE_PATH), SANDBOX_SHADER_PATH);
 
-        const static GLint location = glGetUniformLocation(shader.GetId(), "u_ViewProjectionMatrix");
-        if (location == -1)
+        // m_Window.RegisterEntity(squareFromPredefined);
+
+        m_Running = true;
+        auto last = glfwGetTime();
+        while (m_Running && m_Window.IsRunning())
         {
-            std::cerr << "Uniform 'u_ViewProjectionMatrix' not found in shader" << std::endl;
-            Stop();
-            return;
+            Kraken::Window::BeginFrame();
+
+            auto now = glfwGetTime();
+            m_Dt = now - last;
+            last = now;
+            cube.SetRotationY(cube.GetRotationY() +
+                              static_cast<float>(CUBE_ROTATION_SPEED * m_Dt));
+
+            squareFromPredefined.GetShader().Bind();
+            squareFromPredefined.GetShader().SetUniformMat4f("u_ViewProjectionMatrix", m_Camera.GetViewProjectionMatrix());
+
+            squareFromObj.GetShader().Bind();
+            squareFromObj.GetShader().SetUniformMat4f("u_ViewProjectionMatrix", m_Camera.GetViewProjectionMatrix());
+
+            cube.GetShader().Bind();
+            cube.GetShader().SetUniformMat4f("u_ViewProjectionMatrix", m_Camera.GetViewProjectionMatrix());
+
+            squareFromPredefined.Render();
+            squareFromObj.Render();
+            cube.Render();
+
+            m_Window.EndFrame();
         }
-
-        while (m_Window.IsRunning())
-        {
-            glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-            glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
-
-            shader.Bind();
-            e.Bind();
-            glUniformMatrix4fv(location, 1, GL_FALSE, glm::value_ptr(m_Camera.GetViewProjectionMatrix()));
-            glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, nullptr);
-
-            glfwSwapBuffers(m_Window.GetGLFWWindow());
-            glfwPollEvents();
-        }
-
-        Stop();
     }
 
     void Stop() override
     {
-        m_Window.Destroy();
     }
+
+private:
+    void OnEvent(Event& e) {
+        EventDispatcher dispatcher(e);
+        dispatcher.Dispatch<WindowClosedEvent>([this](WindowClosedEvent& e) { return OnWindowClosedEvent(e); });
+        dispatcher.Dispatch<WindowResizedEvent>([this](WindowResizedEvent& e) {return OnWindowResizedEvent(e);} );
+        dispatcher.Dispatch<KeyboardButtonPressedEvent>([this](KeyboardButtonPressedEvent& e) { return OnKeyboardPressedEvent(e); });
+    }
+
+    bool OnWindowClosedEvent(WindowClosedEvent& e) {
+        m_Running = false;
+        return true;
+    }
+
+    bool OnWindowResizedEvent(WindowResizedEvent& e) {
+        glViewport(0, 0, e.GetWidth(), e.GetHeight());
+        if (e.GetHeight() > 0)
+            m_Camera.SetAspectRatio(static_cast<float>(e.GetWidth()) / static_cast<float>(e.GetHeight()));
+        return true;
+    }
+
+    bool OnKeyboardPressedEvent(KeyboardButtonPressedEvent& e) {
+        switch (e.GetKeyCode()) {
+            case GLFW_KEY_A:
+            case GLFW_KEY_LEFT: {
+                auto pos = m_Camera.GetPosition();
+                pos.x -= static_cast<float>(MOVE_SPEED * m_Dt);
+                m_Camera.SetPosition(pos);
+                break;
+            }
+
+            case GLFW_KEY_D:
+            case GLFW_KEY_RIGHT: {
+                auto pos = m_Camera.GetPosition();
+                pos.x += static_cast<float>(MOVE_SPEED * m_Dt);
+                m_Camera.SetPosition(pos);
+                break;
+            }
+
+            case GLFW_KEY_W: {
+                m_Camera.MoveForward(static_cast<float>(MOVE_SPEED * m_Dt));
+                break;
+            }
+
+            case GLFW_KEY_S: {
+                m_Camera.MoveForward(-static_cast<float>(MOVE_SPEED * m_Dt));
+                break;
+            }
+        }
+
+        return true;
+    }
+
 private:
     Kraken::Window m_Window;
-    Kraken::OrthographicCamera m_Camera;
+    Kraken::PerspectiveCamera m_Camera;
+
+    bool m_Running = false;
+    double m_Dt;
 };
 
 int main()

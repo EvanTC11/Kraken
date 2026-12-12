@@ -8,11 +8,15 @@
 #include <glm/gtc/type_ptr.hpp>
 
 #include <fstream>
+#include <iostream>
+#include <stdexcept>
 #include <sstream>
+#include <filesystem>
+#include <print>
 
 namespace Kraken
 {
-    Shader::Shader(const char* shaderPath)
+    Shader::Shader(const std::filesystem::path& shaderPath)
     {
         Parse(shaderPath);
         Create();
@@ -20,19 +24,24 @@ namespace Kraken
 
     Shader::~Shader()
     {
-        Unbind();
-        glDeleteProgram(m_Id);
+        if (m_Id)
+        {
+            Unbind();
+            glDeleteProgram(m_Id);
+        }
     }
 
-    void Shader::SetUniformMat4f(const char* name, const glm::mat4& matrix)
+    void Shader::SetUniformMat4f(const char* name, const glm::mat4& matrix) const
     {
-        static int location = glGetUniformLocation(m_Id, name);
-        if (!location)
+        auto it = m_UniformLocations.find(name);
+        if (it == m_UniformLocations.end())
+            it = m_UniformLocations.emplace(name, glGetUniformLocation(m_Id, name)).first;
+        if (it->second == -1)
         {
-            return;
+            throw std::runtime_error(std::format("Uniform '{}' not found in shader program: {}", name, m_Id));
         }
 
-        glUniformMatrix4fv(location, 1, GL_FALSE, glm::value_ptr(matrix));
+        glUniformMatrix4fv(it->second, 1, GL_FALSE, glm::value_ptr(matrix));
     }
 
     void Shader::Bind() const
@@ -59,8 +68,11 @@ namespace Kraken
             int len;
             glGetShaderiv(id, GL_INFO_LOG_LENGTH, &len);
 
-            char* message = (char*)alloca(len * sizeof(char));
-            glGetShaderInfoLog(id, len, &len, message);
+            std::string message(static_cast<size_t>(len), '\0');
+            glGetShaderInfoLog(id, len, nullptr, message.data());
+            std::cerr << "Shader compilation failed ("
+                      << (type == GL_VERTEX_SHADER ? "vertex" : "fragment")
+                      << "):\n" << message << std::endl;
 
             glDeleteShader(id);
             return 0;
@@ -69,15 +81,21 @@ namespace Kraken
         return id;
     }
 
-    void Shader::Parse(const char* shaderPath)
+    void Shader::Parse(const std::filesystem::path& path)
     {
-        std::ifstream stream(shaderPath);
+        if (!exists(path)) {
+            throw std::runtime_error(std::format("Invalid path: {}", path.string()));
+        }
+
+        std::ifstream stream(path);
+        if (!stream)
+            throw std::runtime_error(std::format("Failed to open shader file: {}", path.string()));
 
         enum class ShaderType
         {
             NONE = -1,
-            VERTEX = 0,
-            FRAGMENT = 1
+            VERTEX,
+            FRAGMENT,
         };
 
         std::string line;
@@ -100,6 +118,8 @@ namespace Kraken
 
             else
             {
+                if (type == ShaderType::NONE)
+                    continue;
                 ss[(int)type] << line << "\n";
             }
         }
@@ -114,10 +134,34 @@ namespace Kraken
         uint32_t vs = Compile(GL_VERTEX_SHADER, m_Src.VertexSource.c_str());
         uint32_t fs = Compile(GL_FRAGMENT_SHADER, m_Src.FragmentSource.c_str());
 
+        if (!vs || !fs)
+        {
+            if (vs) glDeleteShader(vs);
+            if (fs) glDeleteShader(fs);
+            glDeleteProgram(m_Id);
+            m_Id = 0;
+            throw std::runtime_error("Shader compilation failed; see compiler log above");
+        }
+
         glAttachShader(m_Id, vs);
         glAttachShader(m_Id, fs);
 
         glLinkProgram(m_Id);
+        GLint linked = GL_FALSE;
+        glGetProgramiv(m_Id, GL_LINK_STATUS, &linked);
+        if (linked != GL_TRUE)
+        {
+            GLint len = 0;
+            glGetProgramiv(m_Id, GL_INFO_LOG_LENGTH, &len);
+            std::string message(static_cast<size_t>(len), '\0');
+            if (len > 0) glGetProgramInfoLog(m_Id, len, nullptr, message.data());
+            std::cerr << "Shader program link failed:\n" << message << std::endl;
+            glDeleteShader(vs);
+            glDeleteShader(fs);
+            glDeleteProgram(m_Id);
+            m_Id = 0;
+            throw std::runtime_error("Shader program link failed; see linker log above");
+        }
         glValidateProgram(m_Id);
 
         glDeleteShader(vs);

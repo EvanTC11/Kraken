@@ -4,6 +4,7 @@
 #include <GLFW/glfw3.h>
 
 #include "Entity.h"
+#include "Event.h"
 
 namespace Kraken
 {
@@ -12,38 +13,42 @@ namespace Kraken
         const char *Title;
         uint32_t Width, Height;
         bool VSync;
+        std::function<void(Event& e)> EventCallback;
     };
 
     class Window
     {
     public:
-        Window(const WindowInfo &info);
+        explicit Window(const WindowInfo &info);
 
         ~Window();
 
         void Destroy();
 
-        void RegisterEntity(Entity &entity) { m_Entities.push_back(entity); }
+        void RegisterEntity(const Entity &entity) { m_Entities.push_back(entity); }
 
         void RenderEntities();
 
-        const std::vector<Entity> &GetEntities() const { return m_Entities; }
+        [[nodiscard]] const std::vector<Entity> &GetEntities() const { return m_Entities; }
 
         std::vector<Entity> &GetEntities() { return m_Entities; }
 
-        GLFWwindow *GetGLFWWindow() const { return m_Window; }
+        [[nodiscard]] GLFWwindow *GetGLFWWindow() const { return m_Window; }
 
-        void BeginFrame() const;
+        static void BeginFrame();
 
         void EndFrame() const;
 
-        bool IsRunning() const { return !glfwWindowShouldClose(m_Window);
-    };
+        [[nodiscard]] bool IsRunning() const { return !glfwWindowShouldClose(m_Window); }
+
+    private:
+        void RaiseEvent(Event& e) const { if (m_EventCallback) { m_EventCallback(e); } }
 
     private:
         std::vector<Entity> m_Entities;
 
-        GLFWwindow *m_Window;
+        std::function<void(Event &e)> m_EventCallback;
+        GLFWwindow* m_Window;
         bool m_Destroyed;
     };
 }

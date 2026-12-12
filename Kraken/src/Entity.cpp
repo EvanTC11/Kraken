@@ -1,32 +1,35 @@
 #include "Entity.h"
 
+#include <filesystem>
 #include <assimp/Importer.hpp>
 #include <assimp/DefaultLogger.hpp>
 #include <assimp/postprocess.h>
 #include <assimp/scene.h>
+#include <glm/gtc/matrix_transform.hpp>
+#include <limits>
 
 namespace Kraken
 {
-    Entity::Entity(const std::vector<Vertex> &vertices, const std::vector<uint32_t> &indices, const Shader &shader)
-            : m_Vertices(vertices), m_Indices(indices), m_Vao(0), m_Vbo(0), m_Ibo(0), m_Shader(shader)
+    Entity::Entity(const std::vector<Vertex> &vertices, const std::vector<uint32_t> &indices, const std::filesystem::path& shaderPath)
+            : m_Vertices(vertices), m_Indices(indices), m_Vao(0), m_Vbo(0), m_Ibo(0), m_Shader(shaderPath)
     {
-        m_IndexCount = m_Indices.size();
         BufferData();
     }
 
-    Entity::Entity(const char *path, const Shader &shader) : m_Vao(0), m_Vbo(0), m_Ibo(0), m_Shader(shader)
+    Entity::Entity(const std::filesystem::path& path, const std::filesystem::path& shaderPath) : m_Vao(0), m_Vbo(0), m_Ibo(0), m_Shader(shaderPath)
     {
+        if (!std::filesystem::exists(path)) {
+            throw std::runtime_error(std::format("Invalid mesh path: {}", path.string()));
+        }
+
         Assimp::Importer importer;
         Assimp::DefaultLogger::create("ENTITY DEBUGGER", Assimp::Logger::VERBOSE, aiDefaultLogStream_STDOUT);
 
-        const aiScene *scene = importer.ReadFile(path, aiProcess_Triangulate | aiProcess_FlipUVs);
+        const aiScene *scene = importer.ReadFile(path.string().c_str(), aiProcess_Triangulate | aiProcess_FlipUVs);
         if (!scene || scene->mFlags & AI_SCENE_FLAGS_INCOMPLETE || !scene->mRootNode)
         {
-            std::cout << "Failed to load model: " << importer.GetErrorString() << std::endl;
-            return;
+            throw std::runtime_error(std::format("Failed to load model: {}", importer.GetErrorString()));
         }
-
-        m_IndexCount = scene->mMeshes[0]->mNumFaces * 3;
 
         ProcessNode(scene, scene->mRootNode);
         Assimp::DefaultLogger::kill();
@@ -107,12 +110,29 @@ namespace Kraken
     void Entity::Render()
     {
         m_Shader.Bind();
+        const glm::mat4 modelMatrix =
+            glm::translate(glm::mat4(1.0f), m_ModelCenter) *
+            glm::rotate(glm::mat4(1.0f), m_RotationY, glm::vec3(0.0f, 1.0f, 0.0f)) *
+            glm::translate(glm::mat4(1.0f), -m_ModelCenter);
+        m_Shader.SetUniformMat4f("u_ModelMatrix", modelMatrix);
         Bind();
-        glDrawElements(GL_TRIANGLES, (int) m_IndexCount, GL_UNSIGNED_INT, nullptr);
+        glDrawElements(GL_TRIANGLES, static_cast<int>(m_Indices.size()), GL_UNSIGNED_INT, nullptr);
     }
 
     void Entity::BufferData()
     {
+        if (!m_Vertices.empty())
+        {
+            glm::vec3 minBounds(std::numeric_limits<float>::max());
+            glm::vec3 maxBounds(std::numeric_limits<float>::lowest());
+            for (const auto& vertex : m_Vertices)
+            {
+                minBounds = glm::min(minBounds, vertex.Position);
+                maxBounds = glm::max(maxBounds, vertex.Position);
+            }
+            m_ModelCenter = (minBounds + maxBounds) * 0.5f;
+        }
+
         glGenVertexArrays(1, &m_Vao);
         glBindVertexArray(m_Vao);
 

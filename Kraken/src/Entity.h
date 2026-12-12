@@ -24,21 +24,26 @@ namespace Kraken
     class Entity
     {
     public:
-        Entity(const std::vector<Vertex> &vertices, const std::vector<uint32_t> &indices, const Shader &shader);
+        Entity(const std::vector<Vertex> &vertices, const std::vector<uint32_t> &indices, const std::filesystem::path& shaderPath);
 
-        Entity(const char *path, const Shader &shader);
+        Entity(const std::filesystem::path& path, const std::filesystem::path& shaderPath);
 
-        ~Entity();
+        virtual ~Entity();
 
         void Bind() const;
 
         static void Unbind();
 
-        void SetShader(const Shader &shader)
-        { m_Shader = shader; }
+        // void SetShader(const Shader &shader)
+        // { m_Shader = shader; }
 
         const Shader &GetShader() const
         { return m_Shader; }
+
+        [[nodiscard]] size_t GetIndexCount() const { return m_Indices.size(); }
+
+        void SetRotationY(float radians) { m_RotationY = radians; }
+        [[nodiscard]] float GetRotationY() const { return m_RotationY; }
 
         virtual void Render();
 
@@ -54,8 +59,8 @@ namespace Kraken
         std::vector<uint32_t> m_Indices;
 
         uint32_t m_Vao, m_Vbo, m_Ibo;
-        size_t m_IndexCount;
-
         Shader m_Shader;
+        glm::vec3 m_ModelCenter{0.0f};
+        float m_RotationY = 0.0f;
     };
 }
