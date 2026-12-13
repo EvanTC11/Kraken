@@ -7,6 +7,8 @@
 
 #include <glm/glm.hpp>
 #include <vector>
+#include <optional>
+#include <filesystem>
 
 namespace Kraken
 {
@@ -21,12 +23,33 @@ namespace Kraken
         {}
     };
 
+    struct Texture2D
+    {
+        GLuint Val;
+        uint32_t Width, Height;
+
+        Texture2D(const std::filesystem::path& path);
+    };
+
+    struct EntityData
+    {
+        std::vector<Vertex> Vertices;
+        std::vector<uint32_t> Indices;
+
+        explicit EntityData(const std::filesystem::path& path);
+        EntityData(const std::vector<Vertex>& v, const std::vector<uint32_t>& i) : Vertices(v), Indices(i) {}
+
+        void ProcessMesh(const aiMesh *mesh);
+        void ProcessNode(const aiScene *scene, aiNode *node);
+    };
+
+    static void ProcessNode(const aiScene *scene, aiNode *node);
+
     class Entity
     {
     public:
-        Entity(const std::vector<Vertex> &vertices, const std::vector<uint32_t> &indices, const std::filesystem::path& shaderPath);
-
-        Entity(const std::filesystem::path& path, const std::filesystem::path& shaderPath);
+        Entity(EntityData data, const std::filesystem::path& shaderPath, const std::optional<std::filesystem::path>& textPath = {});
+        static Entity FromObj(const std::filesystem::path& path, const std::filesystem::path& shaderPath, const std::optional<std::filesystem::path>& textPath = {});
 
         virtual ~Entity();
 
@@ -40,26 +63,21 @@ namespace Kraken
         const Shader &GetShader() const
         { return m_Shader; }
 
-        [[nodiscard]] size_t GetIndexCount() const { return m_Indices.size(); }
+        [[nodiscard]] size_t GetIndexCount() const { return m_Data.Indices.size(); }
 
         void SetRotationY(float radians) { m_RotationY = radians; }
         [[nodiscard]] float GetRotationY() const { return m_RotationY; }
 
         virtual void Render();
-
     private:
-        void ProcessMesh(const aiMesh *mesh);
-
-        void ProcessNode(const aiScene *scene, aiNode *node);
-
         void BufferData();
-
     private:
-        std::vector<Vertex> m_Vertices;
-        std::vector<uint32_t> m_Indices;
+        EntityData m_Data;
 
         uint32_t m_Vao, m_Vbo, m_Ibo;
         Shader m_Shader;
+        std::optional<Texture2D> m_Texture; // Texture requires
+
         glm::vec3 m_ModelCenter{0.0f};
         float m_RotationY = 0.0f;
     };

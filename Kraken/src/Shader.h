@@ -24,17 +24,20 @@ namespace Kraken
 
         Shader& operator=(const Shader& other) = delete;
 
-        const uint32_t GetId() const
-        { return m_Id; }
+        [[nodiscard]] uint32_t GetId() const { return m_Id; }
 
+        void SetUniform1i(const std::string& name, int value) const {
+            glUniform1i(glGetUniformLocation(m_Id, name.c_str()), value);
+        }
+        void SetUniform4f(const char* name, const glm::vec4& value) const;
         void SetUniformMat4f(const char *name, const glm::mat4 &matrix) const;
 
         void Bind() const;
 
-        void Unbind() const;
+        static void Unbind() ;
 
     private:
-        uint32_t Compile(uint32_t type, const char *src);
+        static uint32_t Compile(uint32_t type, const char *src);
 
         void Parse(const std::filesystem::path& path);
 

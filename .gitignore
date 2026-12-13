@@ -1,0 +1,13 @@
+/.vs/
+/Kraken/out
+/Kraken/.idea
+/Kraken/.vs
+/Kraken/.vscode
+/Kraken/build
+/Kraken/vcpkg_installed
+
+/Sandbox/.cache
+/Sandbox/.idea
+/Sandbox/.vscode
+/Sandbox/build
+/Sandbox/cmake-build-debug

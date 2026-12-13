@@ -20,34 +20,33 @@ namespace Kraken
     {
     public:
         explicit Window(const WindowInfo &info);
-
         ~Window();
 
         void Destroy();
 
-        void RegisterEntity(const Entity &entity) { m_Entities.push_back(entity); }
-
-        void RenderEntities();
-
-        [[nodiscard]] const std::vector<Entity> &GetEntities() const { return m_Entities; }
-
-        std::vector<Entity> &GetEntities() { return m_Entities; }
-
         [[nodiscard]] GLFWwindow *GetGLFWWindow() const { return m_Window; }
 
         static void BeginFrame();
-
         void EndFrame() const;
 
         [[nodiscard]] bool IsRunning() const { return !glfwWindowShouldClose(m_Window); }
+
+        [[nodiscard]] uint32_t GetWidth() const { return m_Width; }
+        [[nodiscard]] uint32_t GetHeight() const { return m_Height; }
+
+        void SetEventCallback(const std::function<void(Event& e)>& fn) { m_EventCallback = fn; }
+    protected:
+        void SetWidth(const uint32_t w) { m_Width = w; }
+        void SetHeight(const uint32_t h) { m_Height = h; }
 
     private:
         void RaiseEvent(Event& e) const { if (m_EventCallback) { m_EventCallback(e); } }
 
     private:
-        std::vector<Entity> m_Entities;
-
         std::function<void(Event &e)> m_EventCallback;
+
+        uint32_t m_Width, m_Height;
+
         GLFWwindow* m_Window;
         bool m_Destroyed;
     };

@@ -44,12 +44,25 @@ namespace Kraken
         glUniformMatrix4fv(it->second, 1, GL_FALSE, glm::value_ptr(matrix));
     }
 
+    void Shader::SetUniform4f(const char* name, const glm::vec4& value) const
+    {
+        auto it = m_UniformLocations.find(name);
+        if (it == m_UniformLocations.end())
+            it = m_UniformLocations.emplace(name, glGetUniformLocation(m_Id, name)).first;
+        if (it->second == -1)
+        {
+            throw std::runtime_error(std::format("Uniform '{}' not found in shader program: {}", name, m_Id));
+        }
+
+        glUniform4fv(it->second, 1, glm::value_ptr(value));
+    }
+
     void Shader::Bind() const
     {
         glUseProgram(m_Id);
     }
 
-    void Shader::Unbind() const
+    void Shader::Unbind()
     {
         glUseProgram(0);
     }

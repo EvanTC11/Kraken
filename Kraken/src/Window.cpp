@@ -3,7 +3,7 @@
 
 namespace Kraken
 {
-    Window::Window(const WindowInfo &info) : m_Destroyed(false), m_EventCallback(info.EventCallback)
+    Window::Window(const WindowInfo &info) : m_Destroyed(false), m_EventCallback(info.EventCallback), m_Width(info.Width), m_Height(info.Height)
     {
         if (!glfwInit())
         {
@@ -55,8 +55,11 @@ namespace Kraken
 
         glfwSetWindowSizeCallback(m_Window, [](GLFWwindow* win, int w, int h)
         {
-            const auto* window = static_cast<Window*>(glfwGetWindowUserPointer(win));
+            auto* window = static_cast<Window*>(glfwGetWindowUserPointer(win));
+            window->SetWidth(w);
+            window->SetHeight(h);
 
+            glViewport(0, 0, w, h);
             WindowResizedEvent ev(w, h);
             window->RaiseEvent(ev);
         });
@@ -107,17 +110,6 @@ namespace Kraken
             MouseMovedEvent ev(x, y);
             window->RaiseEvent(ev);
         });
-    }
-
-    void Window::RenderEntities()
-    {
-        if (m_Entities.empty())
-            return;
-
-        for (auto &entity: m_Entities)
-        {
-            entity.Render();
-        }
     }
 
     void Window::BeginFrame() {

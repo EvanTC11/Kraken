@@ -10,6 +10,7 @@ find_package(GLEW REQUIRED)
 find_package(glfw3 CONFIG REQUIRED)
 find_package(glm CONFIG REQUIRED)
 find_package(assimp CONFIG REQUIRED)
+find_package(Stb REQUIRED)
 
 set(SRC_DIR "src")
 file(GLOB SRCS
@@ -20,6 +21,8 @@ file(GLOB SRCS
 message(STATUS "SRCS: ${SRCS}")
 
 add_library(Kraken STATIC ${SRCS})
+
+target_include_directories(Kraken PRIVATE ${Stb_INCLUDE_DIR})
 target_link_libraries(Kraken GLEW::GLEW glfw OpenGL::GL glm::glm assimp::assimp)
 
 if(WIN32)
