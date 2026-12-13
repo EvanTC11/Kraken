@@ -3,8 +3,8 @@
 //
 
 #include "CubeLayer.h"
-
 #include "Application.h"
+#include <random>
 
 constexpr float FOV_RADIANS = 1.04719755f;
 constexpr float MOVE_SPEED = 200.0f;
@@ -12,13 +12,55 @@ constexpr float CUBE_ROTATION_SPEED = 1.0f;
 
 namespace Sandbox {
     CubeLayer::CubeLayer() : m_Cube(Kraken::Entity::FromObj(SANDBOX_CUBE_PATH, SANDBOX_STATIC_SHADER_PATH)), m_Camera(FOV_RADIANS, static_cast<float>(Kraken::Application::GetWindow().GetWidth()) / Kraken::Application::GetWindow().GetHeight(), 0.1f, 2000.0f, {static_cast<float>(Kraken::Application::GetWindow().GetWidth()) / 2.0f, static_cast<float>(Kraken::Application::GetWindow().GetHeight()) / 2.0f, 500.0f}) {
-        // CubeLayer::Reset();
+        std::random_device rd;
+        auto gen = std::mt19937(rd());
+        auto randomVel = std::uniform_int_distribution<>(-5, 5);
+
+        m_CubeVel = glm::vec3(randomVel(gen), randomVel(gen), 0.0f);
     }
 
-    CubeLayer::~CubeLayer() {}
+    CubeLayer::~CubeLayer() = default;
 
     void CubeLayer::Update(float dt) {
         m_Dt = dt;
+        m_Camera.SetPosition(glm::vec3(m_Camera.GetPosition() + m_CubeVel));
+
+        const glm::vec3 cubeCenter = m_Cube.GetCentre();
+
+        auto cameraPos = m_Camera.GetPosition() + m_CubeVel * dt;
+
+        constexpr float cubeExtentXZ = 50.0f;
+        constexpr float cubeExtentY = 50.0f;
+
+        const float depth = cameraPos.z - (cubeCenter.z + cubeExtentXZ);
+        const float halfHeight = depth * std::tan(FOV_RADIANS * 0.5f);
+        const float halfWidth = halfHeight * m_Camera.GetAspectRatio();
+
+        const float limitX = halfWidth - cubeExtentXZ;
+        const float limitY = halfHeight - cubeExtentY;
+
+        const float minX = cubeCenter.x - limitX;
+        const float maxX = cubeCenter.x + limitX;
+        const float minY = cubeCenter.y - limitY;
+        const float maxY = cubeCenter.y + limitY;
+
+        if (cameraPos.x < minX) {
+            cameraPos.x = minX;
+            m_CubeVel.x = glm::abs(m_CubeVel.x);
+        } else if (cameraPos.x > maxX) {
+            cameraPos.x = maxX;
+            m_CubeVel.x = -glm::abs(m_CubeVel.x);
+        }
+
+        if (cameraPos.y < minY) {
+            cameraPos.y = minY;
+            m_CubeVel.y = glm::abs(m_CubeVel.y);
+        } else if (cameraPos.y > maxY) {
+            cameraPos.y = maxY;
+            m_CubeVel.y = -glm::abs(m_CubeVel.y);
+        }
+
+        m_Camera.SetPosition(cameraPos);
     }
 
     void CubeLayer::Render() {
@@ -39,13 +81,8 @@ namespace Sandbox {
 
     void CubeLayer::OnEvent(Event& e) {
         EventDispatcher dispatcher(e);
-        dispatcher.Dispatch<WindowClosedEvent>([this](WindowClosedEvent& e) { return OnWindowClosedEvent(e); });
         dispatcher.Dispatch<WindowResizedEvent>([this](WindowResizedEvent& e) {return OnWindowResizedEvent(e);} );
         dispatcher.Dispatch<KeyboardButtonPressedEvent>([this](KeyboardButtonPressedEvent& e) { return OnKeyboardPressedEvent(e); });
-    }
-
-    bool CubeLayer::OnWindowClosedEvent(WindowClosedEvent& e) {
-        return true;
     }
 
     bool CubeLayer::OnWindowResizedEvent(WindowResizedEvent& e) {

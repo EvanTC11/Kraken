@@ -18,16 +18,16 @@ namespace Sandbox
         void Reset() override;
 
         void OnEvent(Event &e) override;
-
     private:
-        bool OnWindowClosedEvent(WindowClosedEvent &e);
         bool OnWindowResizedEvent(WindowResizedEvent &e);
         bool OnKeyboardPressedEvent(KeyboardButtonPressedEvent &e);
 
     private:
         Kraken::Entity m_Cube;
         Kraken::PerspectiveCamera m_Camera;
-        glm::vec4 m_LightPosition{300.0f, 400.0f, 300.0f, 1.0f};
+
+        glm::vec4 m_LightPosition {300.0f, 400.0f, 300.0f, 1.0f};
+        glm::vec3 m_CubeVel;
 
         float m_Dt = 1.0f;
     };

@@ -192,6 +192,7 @@ namespace Kraken
         }
 
         const glm::mat4 modelMatrix =
+            // glm::translate(glm::mat4(1.0f), m_Position) *
             glm::translate(glm::mat4(1.0f), m_ModelCenter) *
             glm::rotate(glm::mat4(1.0f), m_RotationY, glm::vec3(0.0f, 1.0f, 0.0f)) *
             glm::translate(glm::mat4(1.0f), -m_ModelCenter);

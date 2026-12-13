@@ -18,6 +18,7 @@ namespace Kraken
         [[nodiscard]] const glm::vec3& GetPosition() const { return m_Position; }
         [[nodiscard]] const glm::mat4& GetViewProjectionMatrix() const { return m_ViewProjectionMatrix; }
 
+        [[nodiscard]] float GetAspectRatio() const { return m_AspectRatio; }
         void MoveForward(float distance);
         void Rotate(float yawDelta, float pitchDelta);
 

@@ -68,6 +68,11 @@ namespace Kraken
         void SetRotationY(float radians) { m_RotationY = radians; }
         [[nodiscard]] float GetRotationY() const { return m_RotationY; }
 
+        // void SetPosition(const glm::vec3 pos) { m_Position = pos; }
+        // const glm::vec3& GetPosition() const { return m_Position; }
+
+        [[nodiscard]] const glm::vec3& GetCentre() const { return m_ModelCenter; }
+
         virtual void Render();
     private:
         void BufferData();
@@ -78,7 +83,8 @@ namespace Kraken
         Shader m_Shader;
         std::optional<Texture2D> m_Texture; // Texture requires
 
-        glm::vec3 m_ModelCenter{0.0f};
+        // glm::vec3 m_Position;
+        glm::vec3 m_ModelCenter {0.0f};
         float m_RotationY = 0.0f;
     };
 }
