@@ -9,8 +9,7 @@
 #include <limits>
 #include <utility>
 
-#define STB_IMAGE_IMPLEMENTATION
-#include <stb_image.h>
+#include "stb_image.h"
 
 namespace Kraken
 {
@@ -191,13 +190,8 @@ namespace Kraken
             glBindTexture(GL_TEXTURE_2D, m_Texture.value().Val);
         }
 
-        const glm::mat4 modelMatrix =
-            // glm::translate(glm::mat4(1.0f), m_Position) *
-            glm::translate(glm::mat4(1.0f), m_ModelCenter) *
-            glm::rotate(glm::mat4(1.0f), m_RotationY, glm::vec3(0.0f, 1.0f, 0.0f)) *
-            glm::translate(glm::mat4(1.0f), -m_ModelCenter);
-
-        m_Shader.SetUniformMat4f("u_ModelMatrix", modelMatrix);
+        UpdateModelMatrix();
+        m_Shader.SetUniformMat4f("u_ModelMatrix", m_ModelMatrix);
 
         Bind();
         glDrawElements(GL_TRIANGLES, static_cast<int>(m_Data.Indices.size()), GL_UNSIGNED_INT, nullptr);
@@ -243,5 +237,13 @@ namespace Kraken
         glGenBuffers(1, &m_Ibo);
         glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, m_Ibo);
         glBufferData(GL_ELEMENT_ARRAY_BUFFER, m_Data.Indices.size() * sizeof(uint32_t), m_Data.Indices.data(), GL_STATIC_DRAW);
+    }
+    void Entity::UpdateModelMatrix()
+    {
+        m_ModelMatrix =
+            glm::translate(glm::mat4(1.0f), m_Position) *
+            glm::translate(glm::mat4(1.0f), m_ModelCenter) *
+            glm::rotate(glm::mat4(1.0f), m_RotationY, glm::vec3(0.0f, 1.0f, 0.0f)) *
+            glm::translate(glm::mat4(1.0f), -m_ModelCenter);
     }
 }

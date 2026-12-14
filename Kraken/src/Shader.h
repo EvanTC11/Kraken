@@ -4,6 +4,7 @@
 
 #pragma once
 
+#include <filesystem>
 #include <iostream>
 
 #include <GL/glew.h>
@@ -22,6 +23,8 @@ namespace Kraken
 
         ~Shader();
 
+        // Shader(const Shader& other) : m_Src(other.m_Src) { Create(); }
+        // Shader(const Shader& other) = delete;
         Shader& operator=(const Shader& other) = delete;
 
         [[nodiscard]] uint32_t GetId() const { return m_Id; }

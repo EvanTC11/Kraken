@@ -28,7 +28,7 @@ namespace Kraken
         GLuint Val;
         uint32_t Width, Height;
 
-        Texture2D(const std::filesystem::path& path);
+        explicit Texture2D(const std::filesystem::path& path);
     };
 
     struct EntityData
@@ -48,6 +48,8 @@ namespace Kraken
     class Entity
     {
     public:
+        Entity() = default;
+
         Entity(EntityData data, const std::filesystem::path& shaderPath, const std::optional<std::filesystem::path>& textPath = {});
         static Entity FromObj(const std::filesystem::path& path, const std::filesystem::path& shaderPath, const std::optional<std::filesystem::path>& textPath = {});
 
@@ -68,14 +70,16 @@ namespace Kraken
         void SetRotationY(float radians) { m_RotationY = radians; }
         [[nodiscard]] float GetRotationY() const { return m_RotationY; }
 
-        // void SetPosition(const glm::vec3 pos) { m_Position = pos; }
-        // const glm::vec3& GetPosition() const { return m_Position; }
+        void SetPosition(const glm::vec3 pos) { m_Position = pos; UpdateModelMatrix(); }
+        const glm::vec3& GetPosition() const { return m_Position; }
 
         [[nodiscard]] const glm::vec3& GetCentre() const { return m_ModelCenter; }
+        // [[nodiscard]] const glm::mat4& GetModelMatrix() const { return m_ModelMatrix; }
 
         virtual void Render();
     private:
         void BufferData();
+        void UpdateModelMatrix();
     private:
         EntityData m_Data;
 
@@ -83,8 +87,9 @@ namespace Kraken
         Shader m_Shader;
         std::optional<Texture2D> m_Texture; // Texture requires
 
-        // glm::vec3 m_Position;
-        glm::vec3 m_ModelCenter {0.0f};
+        glm::vec3 m_Position { 0.0f };
+        glm::vec3 m_ModelCenter { 0.0f };
+        glm::mat4 m_ModelMatrix { 0.0f };
         float m_RotationY = 0.0f;
     };
 }

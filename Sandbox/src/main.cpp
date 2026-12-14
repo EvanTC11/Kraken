@@ -12,7 +12,7 @@ int main()
             .Title = "Cube Simulation",
             .Width = WIDTH,
             .Height = HEIGHT,
-            .VSync = false,
+            .VSync = true,
         },
 
         .TargetFPS = 144,

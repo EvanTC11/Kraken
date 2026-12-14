@@ -12,7 +12,6 @@ find_package(GLEW REQUIRED)
 find_package(glfw3 REQUIRED)
 find_package(glm REQUIRED)
 find_package(assimp REQUIRED)
-find_package(Stb REQUIRED)
 
 set(SRC_DIR "src")
 file(GLOB SRCS

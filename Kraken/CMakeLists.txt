@@ -10,15 +10,12 @@ find_package(GLEW REQUIRED)
 find_package(glfw3 CONFIG REQUIRED)
 find_package(glm CONFIG REQUIRED)
 find_package(assimp CONFIG REQUIRED)
-find_package(Stb REQUIRED)
 
 set(SRC_DIR "src")
 file(GLOB SRCS
     "${SRC_DIR}/*.cpp"
     "${SRC_DIR}/*.h"
 )
-
-message(STATUS "SRCS: ${SRCS}")
 
 add_library(Kraken STATIC ${SRCS})
 
